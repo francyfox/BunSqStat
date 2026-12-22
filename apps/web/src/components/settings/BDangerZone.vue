@@ -45,9 +45,11 @@ async function handlePositive() {
 
       <NTooltip placement="bottom" trigger="click">
         <template #trigger>
-          <Icon size="20" class="cursor-pointer">
-            <InformationCircle />
-          </Icon>
+          <button type="button" class="flex items-center" :aria-label="$t('moreInfo')">
+            <Icon size="20" aria-hidden="true">
+              <InformationCircle />
+            </Icon>
+          </button>
         </template>
         {{ $t('parseLogsTooltip') }}
       </NTooltip>

@@ -1,5 +1,9 @@
 import { defineStore } from "pinia";
-import type { getLogParams, TAccessLogMetricsResponse } from "server/schema";
+import type {
+	getLogParams,
+	TAccessLogMetricsResponse,
+	TInsightsResponse,
+} from "server/schema";
 import { ref, type ShallowRef, shallowRef } from "vue";
 import { api } from "@/api.ts";
 
@@ -7,6 +11,7 @@ export const useStatsStore = defineStore("stats", () => {
 	const accessLog = shallowRef();
 	const accessMetrics: ShallowRef<TAccessLogMetricsResponse | undefined> =
 		shallowRef();
+	const insights: ShallowRef<TInsightsResponse | undefined> = shallowRef();
 	const total = ref();
 	const count = ref();
 	const loading = ref(true);
@@ -48,9 +53,15 @@ export const useStatsStore = defineStore("stats", () => {
 	}) {
 		loading.value = true;
 
-		const response = await api.stats["access-logs"].metrics.get({
-			query,
-		});
+		// Insights are secondary: if they fail the main metrics must still show
+		const [response, insightsResponse] = await Promise.all([
+			api.stats["access-logs"].metrics.get({ query }),
+			api.stats["access-logs"].metrics.insights.get({
+				query: { startTime: query?.startTime, endTime: query?.endTime },
+			}),
+		]);
+
+		if (!insightsResponse.error) insights.value = insightsResponse.data;
 
 		if (response.error) {
 			error.value = response.error.message;
@@ -70,6 +81,7 @@ export const useStatsStore = defineStore("stats", () => {
 		count,
 		accessLog,
 		accessMetrics,
+		insights,
 		total,
 		sortBy,
 		maxMemory,

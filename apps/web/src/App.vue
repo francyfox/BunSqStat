@@ -6,10 +6,9 @@ import {
 	NMessageProvider,
 	NModalProvider,
 	NNotificationProvider,
-	useMessage,
 } from "naive-ui";
 import { storeToRefs } from "pinia";
-import { onErrorCaptured, onMounted } from "vue";
+import { onMounted, watchEffect } from "vue";
 import { useI18n } from "vue-i18n";
 import BBarProvider from "@/components/BBarProvider.vue";
 import BBusProvider from "@/components/BBusProvider.vue";
@@ -21,6 +20,16 @@ import Rainbow from "./components/rainbow.vue";
 const { locale } = useI18n();
 const store = useSettingsStore();
 const { language } = storeToRefs(store);
+
+// Keep <html lang> in sync with the UI language (screen readers, hyphenation, translation tools)
+watchEffect(() => {
+	document.documentElement.lang = locale.value;
+});
+
+// The router uses hash history, so a plain "#main" anchor would be read as a route
+function skipToContent() {
+	document.getElementById("main")?.focus();
+}
 
 onMounted(() => {
 	if (!language.value) {
@@ -49,27 +58,31 @@ onMounted(() => {
               <Rainbow />
             </div>
 
+            <a href="#main" class="skip-link" @click.prevent="skipToContent">{{ $t('skipToContent') }}</a>
+
             <BMenu>
               <div class="app pb-10 xl:pb-0">
                 <BHeader />
 
-                <RouterView v-slot="{ Component }">
-                  <template v-if="Component">
-                    <Transition mode="out-in">
-                      <KeepAlive>
-                        <Suspense>
-                          <component :is="Component"></component>
+                <main id="main" tabindex="-1">
+                  <RouterView v-slot="{ Component }">
+                    <template v-if="Component">
+                      <Transition mode="out-in">
+                        <KeepAlive>
+                          <Suspense>
+                            <component :is="Component"></component>
 
-                          <template #fallback>
-                            <div class="container mx-a">
-                              Loading...
-                            </div>
-                          </template>
-                        </Suspense>
-                      </KeepAlive>
-                    </Transition>
-                  </template>
-                </RouterView>
+                            <template #fallback>
+                              <div class="container mx-a" role="status">
+                                Loading...
+                              </div>
+                            </template>
+                          </Suspense>
+                        </KeepAlive>
+                      </Transition>
+                    </template>
+                  </RouterView>
+                </main>
               </div>
             </BMenu>
           </NNotificationProvider>

@@ -3,13 +3,9 @@ import BRpsHistory from "@/components/access-metric/BRpsHistory.vue";
 import BCardMetric from "@/components/BCardMetric.vue";
 import { diffDate } from "@/utils/date.ts";
 
-const {
-	rps,
-	diffTime,
-	time = [0, 60000],
-} = defineProps<{
+const { rps, requests, time } = defineProps<{
 	rps: number;
-	diffTime: number;
+	requests: number;
 	time?: [number, number];
 	rpsHistory: number[];
 }>();
@@ -20,7 +16,7 @@ const {
     {{ rps?.toFixed(5) || "0" }} <br>
 
     <span class="text-lg">
-        {{ (rps * diffTime).toFixed(0) }} in {{ diffDate(time) }}
+        {{ requests ?? 0 }} in {{ diffDate(time) }}
     </span>
 
     <BRpsHistory :rps-history="rpsHistory" />

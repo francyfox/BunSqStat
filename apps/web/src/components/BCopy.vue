@@ -17,16 +17,17 @@ const { copy, copied, isSupported } = useClipboard({
 <template>
   <n-tooltip placement="bottom" trigger="hover">
     <template #trigger>
-      <a :href="text"
-         class="copy flex items-center gap-2"
-         @click.prevent="copy(text)"
+      <button
+          type="button"
+          class="copy flex items-center gap-2 text-start"
+          @click="copy(text)"
       >
-        <Icon>
+        <Icon aria-hidden="true">
           <Copy />
         </Icon>
 
         <span>{{ text }}</span>
-      </a>
+      </button>
     </template>
     <template v-if="!isSupported">
       <span>{{ text }}</span>

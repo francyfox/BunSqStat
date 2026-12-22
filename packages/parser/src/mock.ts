@@ -15,7 +15,7 @@ export const DEFAULT_LOGS_RESULT = [
 		resultStatus: "200",
 		bytes: "0",
 		method: "CONNECT",
-		url: "www.youtube.com:443",
+		url: "https://www.youtube.com",
 		user: "-",
 		hierarchyType: "HIER_DIRECT",
 		serverIP: "142_251_38_78",

@@ -5,6 +5,7 @@ import * as Sentry from "@sentry/bun";
 import { Elysia, NotFound, ValidationError } from "elysia";
 import { rateLimit } from "elysia-rate-limit";
 import { config } from "@/config";
+import { InvalidSearchError } from "@/libs/errors";
 import { loggerPlugin } from "@/libs/logger";
 import { redisClient, redisSubscriber } from "@/libs/redis";
 import { routes } from "@/routes";
@@ -34,31 +35,27 @@ process.on("unhandledRejection", (error) => {
 });
 
 const app = new Elysia()
-	// @ts-expect-error
-	.use([loggerPlugin, routes, cors(), openapi(), rateLimit()])
-	.onError(({ error, set }) => {
-		console.log(error);
-		Sentry.captureException(error);
-		const err = error instanceof Error ? error : new Error(String(error));
-		if (error instanceof ValidationError) {
-			set.status = 400;
-			return {
-				error: "Validation error",
-				message: err.message,
-				stack: err.stack?.split("\n"),
-			};
-		}
+	// Declared before the routes: a hook only covers routes registered after it
+	.onError({ as: "global" }, ({ error, set }) => {
 		if (error instanceof NotFound) {
 			set.status = 404;
 			return { error: "Not found" };
 		}
-		set.status = 500;
-		return {
-			error: "Internal server error",
-			message: err.message,
-			stack: err.stack?.split("\n"),
-		};
+
+		if (error instanceof InvalidSearchError) {
+			set.status = 400;
+			return { error: "Invalid search", message: error.message };
+		}
+
+		// Wrong input from a client is not a bug in the server: don't send it to Sentry
+		if (error instanceof ValidationError) return undefined;
+
+		console.log(error);
+		Sentry.captureException(error);
+		return undefined; // keep the default response
 	})
+	// @ts-expect-error
+	.use([loggerPlugin, routes, cors(), openapi(), rateLimit()])
 	.onRequest(({ request, path }) => {
 		Sentry.startSpan(
 			{

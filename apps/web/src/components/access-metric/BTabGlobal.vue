@@ -2,17 +2,21 @@
 import { MasonryWall } from "@yeger/vue-masonry-wall";
 import { storeToRefs } from "pinia";
 import { computed, h } from "vue";
+import BCardAnomalies from "@/components/access-metric/masonry-wall/BCardAnomalies.vue";
 import BCardBytes from "@/components/access-metric/masonry-wall/BCardBytes.vue";
 import BCardContentStats from "@/components/access-metric/masonry-wall/BCardContentStats.vue";
 import BCardDuration from "@/components/access-metric/masonry-wall/BCardDuration.vue";
+import BCardLatency from "@/components/access-metric/masonry-wall/BCardLatency.vue";
 import BCardOptimization from "@/components/access-metric/masonry-wall/BCardOptimization.vue";
 import BCardRedis from "@/components/access-metric/masonry-wall/BCardRedis.vue";
 import BCardRPS from "@/components/access-metric/masonry-wall/BCardRPS.vue";
 import BCardStatus from "@/components/access-metric/masonry-wall/BCardStatus.vue";
+import BCardSystem from "@/components/access-metric/masonry-wall/BCardSystem.vue";
+import BCardTopDomains from "@/components/access-metric/masonry-wall/BCardTopDomains.vue";
 import { useStatsStore } from "@/stores/stats.ts";
 
 const statsStore = useStatsStore();
-const { accessMetrics } = storeToRefs(statsStore);
+const { accessMetrics, insights } = storeToRefs(statsStore);
 
 const form = defineModel<{
 	limit: number;
@@ -24,16 +28,11 @@ const form = defineModel<{
 	},
 });
 
-const diffTime = computed(() => {
-	if (!form.value.time) return 3600;
-	return form.value.time[0] - form.value.time[1];
-});
-
 const items = computed(() => [
 	{
 		component: h(BCardRPS, {
 			rps: accessMetrics.value?.currentStates?.rps,
-			diffTime: diffTime.value,
+			requests: accessMetrics.value?.currentStates?.requests,
 			time: form.value.time,
 			rpsHistory: accessMetrics.value?.globalStates?.rpsHistory || [],
 		}),
@@ -64,6 +63,18 @@ const items = computed(() => [
 			hitRatePercent: accessMetrics.value?.globalStates?.hitRatePercent,
 			successRatePercent: accessMetrics.value?.globalStates?.successRatePercent,
 		}),
+	},
+	{
+		component: h(BCardLatency, { latency: insights.value?.latency }),
+	},
+	{
+		component: h(BCardTopDomains, { topDomains: insights.value?.topDomains }),
+	},
+	{
+		component: h(BCardAnomalies, { anomalies: insights.value?.anomalies }),
+	},
+	{
+		component: h(BCardSystem, { system: insights.value?.system }),
 	},
 	{
 		component: h(BCardRedis, {

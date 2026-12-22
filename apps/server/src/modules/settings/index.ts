@@ -2,6 +2,11 @@ import { tmpdir } from "node:os";
 import { writeHeapSnapshot } from "node:v8";
 import { Elysia, t } from "elysia";
 import { redisClient } from "@/libs/redis";
+import {
+	ANOMALY_DEFAULTS,
+	AnomalySettingsSchema,
+	AnomalySettingsService,
+} from "@/modules/access-logs/metrics/anomaly-settings";
 import { AccessLogService } from "@/modules/access-logs/service";
 import { ParserService } from "@/modules/parser/service";
 import { SettingsService } from "@/modules/settings/service";
@@ -137,6 +142,40 @@ export const Settings = new Elysia()
 		},
 		async () => {
 			await SettingsService.dropAliases();
+			return { success: true };
+		},
+	)
+	.get(
+		"settings/anomalies",
+		{
+			detail: { description: "Thresholds used to detect anomalies" },
+			response: t.Object({
+				values: AnomalySettingsSchema,
+				defaults: AnomalySettingsSchema,
+			}),
+		},
+		async () => ({
+			values: await AnomalySettingsService.get(),
+			defaults: ANOMALY_DEFAULTS,
+		}),
+	)
+	.post(
+		"settings/anomalies",
+		{
+			body: AnomalySettingsSchema,
+			detail: { description: "Save anomaly thresholds" },
+			response: AnomalySettingsSchema,
+		},
+		({ body }) => AnomalySettingsService.set(body),
+	)
+	.delete(
+		"settings/anomalies",
+		{
+			detail: { description: "Restore default anomaly thresholds" },
+			response: t.Object({ success: t.Boolean() }),
+		},
+		async () => {
+			await AnomalySettingsService.reset();
 			return { success: true };
 		},
 	)

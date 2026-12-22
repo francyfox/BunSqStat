@@ -17,6 +17,24 @@ export const configSchema = t.Intersect([
 			description:
 				"Used for listen udp logs. Example: 0.0.0.0:5140,0.0.0.0:5141,...",
 		}),
+		LOG_SOURCE: t.Union([t.Literal("udp"), t.Literal("file")], {
+			default: "udp",
+			description:
+				"udp: Squid sends access_log over UDP (fast, lines are lost if the backend is down). file: tail the access log file (durable, resumes after a restart).",
+		}),
+		LOG_FILE: t.String({
+			default: "/var/log/squid/access.log",
+			description: "Squid access log to follow when LOG_SOURCE=file.",
+		}),
+		LOG_FROM_START: t.Boolean({
+			default: false,
+			description:
+				"LOG_SOURCE=file: on the very first start read the existing file from its beginning instead of its end.",
+		}),
+		LOG_POLL_MS: t.Number({
+			default: 500,
+			description: "LOG_SOURCE=file: how often the file is checked.",
+		}),
 	}),
 	t.Partial(
 		t.Object({
@@ -38,7 +56,9 @@ export type TConfig = Static<typeof configSchema>;
 const validate = ajv.compile(configSchema);
 
 export const checkConfig = () => {
-	const data = Value.Convert(configSchema, Bun.env);
+	// Defaults first, otherwise every required field that has a default is reported as missing
+	const withDefaults = Value.Default(configSchema, { ...Bun.env });
+	const data = Value.Convert(configSchema, withDefaults);
 
 	if (!validate(data)) {
 		console.error("Validation errors:", validate.errors);

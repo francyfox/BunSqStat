@@ -1,10 +1,13 @@
-import { evaluate } from "mathjs";
 import { redisClient } from "@/libs/redis";
 import type {
 	IMetricBytesAndDuration,
 	TMetricDomainItem,
 	TMetricDomainOptions,
 } from "@/modules/access-logs/metrics/types";
+
+const RPS_HISTORY_BUCKETS = 12;
+const RPS_HISTORY_WINDOW_MS = 60 * 60 * 1000;
+const RPS_CURRENT_WINDOW_MS = 60 * 1000;
 
 export const AccessLogsMetricsService = {
 	/**
@@ -300,8 +303,10 @@ export const AccessLogsMetricsService = {
 	},
 
 	/**
-	 * Get RPS history for Chart.js (last 1 hour, 5-min buckets)
-	 * Returns 12 RPS values for line chart
+	 * Get RPS history for Chart.js: 12 equal buckets covering [startTime, endTime]
+	 * (default: the last hour, 5 min each). Buckets are anchored to the window
+	 * (not to a global 5-minute grid), so the newest bucket always ends at
+	 * `endTime` and every bucket spans the same time, which keeps rate = count / seconds exact.
 	 */
 	async getRPSHistory({
 		startTime,
@@ -310,21 +315,18 @@ export const AccessLogsMetricsService = {
 		startTime?: number;
 		endTime?: number;
 	} = {}): Promise<number[]> {
-		const now = Date.now();
-		const actualStart = startTime || now - 3600000; // 1 hour
-		const actualEnd = endTime || now;
-		if (actualStart >= actualEnd) {
-			return new Array(12).fill(0);
-		}
+		const end = endTime || Date.now();
+		const start = startTime || end - RPS_HISTORY_WINDOW_MS;
+		const counts: number[] = new Array(RPS_HISTORY_BUCKETS).fill(0);
 
-		const intervalMs = 300000; // 5 min
-		const secondsPerBucket = intervalMs / 1000; // 300
-		const query = `@timestamp:[${actualStart} ${actualEnd}]`;
+		if (start >= end) return counts;
+
+		const bucketMs = (end - start) / RPS_HISTORY_BUCKETS;
 		const { results } = await redisClient.send("FT.AGGREGATE", [
 			"log_idx",
-			query,
+			`@timestamp:[${start} ${end}]`,
 			"APPLY",
-			`floor(@timestamp / ${intervalMs})`,
+			`floor((@timestamp - ${start}) / ${bucketMs})`,
 			"AS",
 			"bucket",
 			"GROUPBY",
@@ -335,27 +337,21 @@ export const AccessLogsMetricsService = {
 			"0",
 			"AS",
 			"count",
-			"SORTBY",
-			"2",
-			"@bucket",
-			"ASC",
 		]);
 
-		const rpsHistory: number[] = [];
-
-		const startBucket = Math.floor(actualStart / intervalMs);
-		for (let i = 0; i < 12; i++) {
-			const bucket = startBucket + i;
-			const bucketResult = results.find(
-				(r: any) => Number(r.extra_attributes?.bucket) === bucket,
+		for (const row of results) {
+			// `end` itself lands on index 12: it belongs to the last bucket
+			const index = Math.min(
+				Number(row.extra_attributes?.bucket),
+				RPS_HISTORY_BUCKETS - 1,
 			);
-			const count = bucketResult
-				? Number(bucketResult.extra_attributes?.count) || 0
-				: 0;
-			rpsHistory.push(((count / secondsPerBucket) * 10) / 10);
+			if (index >= 0) {
+				counts[index] =
+					(counts[index] ?? 0) + (Number(row.extra_attributes?.count) || 0);
+			}
 		}
 
-		return rpsHistory;
+		return counts.map((count) => count / (bucketMs / 1000));
 	},
 
 	async getTotal(
@@ -367,37 +363,29 @@ export const AccessLogsMetricsService = {
 			duration: 0,
 		};
 
-		const rpsTime = (): any => {
-			if (!time.startTime && !time.endTime) {
-				const now = Date.now();
-				return {
-					startTime: now - 60 * 1000,
-					endTime: now,
-				};
-			}
-			return time;
-		};
+		const endTime = time.endTime || Date.now();
+		const startTime = time.startTime || endTime - RPS_HISTORY_WINDOW_MS;
 
-		const recentRequestCount = await this.getTotalRequestByTime(rpsTime());
+		// Current rate: the last minute of the window. The total over the whole
+		// window is returned separately, so it is not derived from a rounded rate.
+		const recentStart = Math.max(startTime, endTime - RPS_CURRENT_WINDOW_MS);
+		const [requests, recentRequests] = await Promise.all([
+			this.getTotalRequestByTime({ startTime, endTime }),
+			this.getTotalRequestByTime({ startTime: recentStart, endTime }),
+		]);
 
 		for (const i of items) {
 			result.bytes += Number(i.totalBytes || 0);
 			result.duration += Number(i.totalDuration || 0);
 		}
 
-		const timeRangeSeconds = Math.abs(
-			(rpsTime().endTime - rpsTime().startTime) / 1000,
-		);
+		const recentSeconds = (endTime - recentStart) / 1000;
+		const rps = recentSeconds > 0 ? recentRequests / recentSeconds : 0;
 
 		const hitRatePercent = await this.getHitRatio(time);
 		const successRatePercent = await this.getSuccessRate(time);
 
-		const bandwidthTime = time.startTime && time.endTime ? time : rpsTime();
-		const bandwidth = this.getBandwidth(
-			result.bytes,
-			bandwidthTime.startTime,
-			bandwidthTime.endTime,
-		);
+		const bandwidth = this.getBandwidth(result.bytes, startTime, endTime);
 
 		const contentTypes = await this.getContentTypeStats(time);
 		const redisMemory = await this.getRedisMemory();
@@ -415,7 +403,8 @@ export const AccessLogsMetricsService = {
 				contentTypes,
 			},
 			currentStates: {
-				rps: evaluate(`${recentRequestCount} / ${timeRangeSeconds}`),
+				rps,
+				requests,
 				statusCodes,
 				...redisMemory,
 			},

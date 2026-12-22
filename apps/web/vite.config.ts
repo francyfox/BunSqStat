@@ -13,7 +13,14 @@ import { defineConfig } from "vite";
 // https://vite.dev/config/
 export default defineConfig({
 	plugins: [
-		vue(),
+		vue({
+			template: {
+				compilerOptions: {
+					// <search> is a native HTML element Vue's tag list doesn't know yet
+					isCustomElement: (tag) => tag === "search",
+				},
+			},
+		}),
 		VueRouter(),
 		UnoCSS(),
 		...(process.env.SENTRY_AUTH_TOKEN

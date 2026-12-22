@@ -20,7 +20,6 @@
 		"@repo/parser": "workspace:packages/parser/*",
 		"@sentry/bun": "^11.29.0",
 		"ajv": "^8.20.0",
-		"chokidar": "^6.0.1",
 		"elysia": "^2.0.0-rc.11",
 		"elysia-rate-limit": "^5.1.2",
 		"logixlysia": "^6.20.2",

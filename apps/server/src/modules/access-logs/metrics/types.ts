@@ -25,7 +25,10 @@ export const contentTypeStats = t.Object({
 
 export const AccessLogMetricsSchema = t.Object({
 	currentStates: t.Object({
-		rps: t.Union([t.Number(), t.Any()]),
+		/** requests per second over the last minute of the window */
+		rps: t.Number(),
+		/** requests in the whole selected window */
+		requests: t.Number(),
 		statusCodes,
 		maxMemory: t.Number(),
 		usedMemory: t.Number(),

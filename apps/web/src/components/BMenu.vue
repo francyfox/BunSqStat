@@ -132,14 +132,16 @@ onMounted(() => {
         @collapse="collapsed = true"
         @expand="collapsed = false"
     >
-      <NMenu
-          mode="vertical"
-          :collapsed="collapsed"
-          :collapsed-width="64"
-          :collapsed-icon-size="22"
-          :options="menuOptions"
-          responsive
-      />
+      <nav :aria-label="t('mainNavigation')">
+        <NMenu
+            mode="vertical"
+            :collapsed="collapsed"
+            :collapsed-width="64"
+            :collapsed-icon-size="22"
+            :options="menuOptions"
+            responsive
+        />
+      </nav>
     </NLayoutSider>
 
     <NLayoutFooter
@@ -147,13 +149,15 @@ onMounted(() => {
         position="absolute"
         class="z-50"
     >
-      <NMenu
-          mode="horizontal"
-          :icon-size="24"
-          :collapsed-width="64"
-          :collapsed-icon-size="22"
-          :options="menuOptions"
-      />
+      <nav :aria-label="t('mainNavigation')">
+        <NMenu
+            mode="horizontal"
+            :icon-size="24"
+            :collapsed-width="64"
+            :collapsed-icon-size="22"
+            :options="menuOptions"
+        />
+      </nav>
     </NLayoutFooter>
 
 

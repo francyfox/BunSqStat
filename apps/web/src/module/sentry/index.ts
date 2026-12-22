@@ -14,7 +14,8 @@ export const sentryInit = (app: App<any>, router: Router) => {
 				Sentry.consoleLoggingIntegration({ levels: ["warn", "error"] }),
 				Sentry.globalHandlersIntegration(),
 				Sentry.httpClientIntegration({
-					failedRequestStatusCodes: [[400, 599]],
+					// 4xx means the request was wrong (a bad filter, an expired page), which the UI shows to the user
+					failedRequestStatusCodes: [[500, 599]],
 				}),
 				Sentry.browserApiErrorsIntegration({
 					setTimeout: true,
@@ -32,6 +33,12 @@ export const sentryInit = (app: App<any>, router: Router) => {
 					colorScheme: "dark",
 					showBranding: false,
 				}),
+			],
+			// The browser could not reach the server (offline, VPN, server restarting): nothing to fix in the code
+			ignoreErrors: [
+				/NetworkError when attempting to fetch resource/,
+				/Failed to fetch/,
+				/Load failed/,
 			],
 			tracesSampleRate: 0.1,
 			replaysSessionSampleRate: 0.1,

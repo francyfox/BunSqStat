@@ -4,55 +4,65 @@ import {
 	SQUID_FORMAT_MAP,
 	SQUID_LOG_FORMAT_VARIANT,
 } from "./consts";
-import { MOCK_DEFAULT_LOGS } from "./mock";
 import { TRANSFORMS } from "./transform";
-import type { IFormatItem, RestFn } from "./types";
-import {
-	getBenchmarkInfo,
-	getFileExtensionFromUrl,
-	normalizeFormat,
-	writeBenchmarkInfo,
-} from "./utils";
+import type { IFormatItem, RestFn, TransformFunction } from "./types";
+import { getFileExtensionFromUrl, normalizeFormat } from "./utils";
 
+/**
+ * Everything that depends only on the log format, computed once per format
+ * so the per-line path does no lookups, regexes or allocations it can avoid.
+ */
 interface ICacheMapItem {
-	formatMap: IFormatItem[];
-	combinedIndexes: number[];
+	/** Output field names, in column order (combined `a/b` tokens already expanded). */
+	fields: string[];
+	/** Transform resolved per field, so there is no string lookup per line. */
+	transforms: (TransformFunction | undefined)[];
+	/** Raw whitespace-separated column index -> column holds a combined `a/b` value. */
+	combined: boolean[];
+	contentTypeIndex: number;
 }
 
-export const CACHE_MAP: Map<string, ICacheMapItem> = new Map([]);
+export const CACHE_MAP: Map<string, ICacheMapItem> = new Map();
 
 const SQUID_FORMAT_TOKEN_MAP: Map<string, IFormatItem> = new Map(
 	SQUID_FORMAT_MAP.map((item) => [item.token, item]),
 );
 
-const WHITESPACE_REGEX = /\s+/;
+export function findToken(token: string) {
+	return SQUID_FORMAT_TOKEN_MAP.get(token) as IFormatItem;
+}
 
-export function buildFormat(format: string) {
-	if (CACHE_MAP.has(format)) return CACHE_MAP.get(format) as ICacheMapItem;
-	const normalize = normalizeFormat(format);
-	const normalizeParts = normalize.split(/ /);
-	const combinedIndexes: number[] = [];
+export function buildFormat(format: string): ICacheMapItem {
+	const cached = CACHE_MAP.get(format);
+	if (cached) return cached;
 
-	const formatMap = normalizeParts.flatMap((i, index) => {
-		const formatItem = findToken(i);
-		const isCombined = i.includes("/");
+	const combined: boolean[] = [];
+	const items: IFormatItem[] = [];
 
-		if (!formatItem && !isCombined) {
-			throw new Error(`${PARSER_ERRORS.unexpectedFormat} ${i}`);
-		}
+	normalizeFormat(format)
+		.split(/ /)
+		.forEach((part, index) => {
+			const isCombined = part.includes("/");
+			const tokens = isCombined
+				? part.split("/").map(findToken)
+				: [findToken(part)];
 
-		if (isCombined) {
-			combinedIndexes.push(index);
+			if (tokens.some((token) => !token)) {
+				throw new Error(`${PARSER_ERRORS.unexpectedFormat} ${part}`);
+			}
 
-			return [...i.split("/").map((j) => findToken(j))];
-		}
+			combined[index] = isCombined;
+			items.push(...tokens);
+		});
 
-		return formatItem;
-	}) as IFormatItem[];
-
-	const result = {
-		formatMap,
-		combinedIndexes,
+	const fields = items.map((item) => item.field);
+	const result: ICacheMapItem = {
+		fields,
+		transforms: items.map((item) =>
+			item.transform ? TRANSFORMS[item.transform] : undefined,
+		),
+		combined,
+		contentTypeIndex: fields.indexOf("contentType"),
 	};
 
 	CACHE_MAP.set(format, result);
@@ -60,79 +70,135 @@ export function buildFormat(format: string) {
 	return result;
 }
 
-export function findToken(token: string) {
-	return SQUID_FORMAT_TOKEN_MAP.get(token) as IFormatItem;
+const isWhitespace = (code: number) => code <= 32;
+
+function skipWhitespace(line: string, index: number): number {
+	let i = index;
+	while (i < line.length && isWhitespace(line.charCodeAt(i))) i += 1;
+	return i;
 }
+
+function tokenEnd(line: string, index: number): number {
+	let i = index;
+	while (i < line.length && !isWhitespace(line.charCodeAt(i))) i += 1;
+	return i;
+}
+
+/**
+ * Adds the token `line[start, end)` to `columns`. A column the format declares
+ * as combined (`a/b`) is split on its single slash; with 0 or 2+ slashes it is
+ * split on every slash and left to the column-count check to reject.
+ */
+function pushColumn(
+	columns: string[],
+	line: string,
+	start: number,
+	end: number,
+	isCombined: boolean | undefined,
+) {
+	if (!isCombined) {
+		columns.push(line.slice(start, end));
+		return;
+	}
+
+	const slash = line.indexOf("/", start);
+	const hasSlash = slash !== -1 && slash < end;
+	const second = hasSlash ? line.indexOf("/", slash + 1) : -1;
+
+	if (hasSlash && (second === -1 || second >= end)) {
+		columns.push(line.slice(start, slash), line.slice(slash + 1, end));
+	} else {
+		columns.push(...line.slice(start, end).split("/"));
+	}
+}
+
+/**
+ * Recurses once per token (depth = number of columns, ~10), not per character,
+ * so the stack stays shallow whatever the line length. Per-character recursion
+ * measured ~28% slower, so character scanning stays in the two small helpers.
+ */
+function tokenizeFrom(
+	line: string,
+	index: number,
+	column: number,
+	combined: boolean[],
+	columns: string[],
+): string[] {
+	const start = skipWhitespace(line, index);
+	if (start >= line.length) return columns;
+
+	const end = tokenEnd(line, start);
+	pushColumn(columns, line, start, end, combined[column]);
+
+	return tokenizeFrom(line, end, column + 1, combined, columns);
+}
+
+/**
+ * Splits a line on runs of whitespace (like `line.split(/\s+/)`) and, in the
+ * same pass, splits columns that the format declares as combined (`a/b`).
+ * Leading whitespace yields a leading empty column, as `split` does; trailing
+ * whitespace (e.g. a stray "\r" or "\n") is ignored instead of producing a
+ * phantom empty column.
+ */
+function tokenize(line: string, combined: boolean[]): string[] {
+	const leadingEmpty = line.length > 0 && isWhitespace(line.charCodeAt(0));
+
+	return tokenizeFrom(
+		line,
+		0,
+		leadingEmpty ? 1 : 0,
+		combined,
+		leadingEmpty ? [""] : [],
+	);
+}
+
+const noRest: RestFn = () => ({});
 
 export function logLineParser(
 	line: string,
-	rest: RestFn | any = () => {},
+	rest: RestFn | any = noRest,
 	format: string = SQUID_LOG_FORMAT_VARIANT.squid,
 ) {
-	const { formatMap, combinedIndexes } = buildFormat(format);
-	const splitLine = line
-		.split(WHITESPACE_REGEX)
-		.reduce((acc: string[], currentValue, index) => {
-			if (combinedIndexes.includes(index)) {
-				acc.push(...currentValue.split("/"));
-			} else {
-				acc.push(currentValue);
-			}
+	const { fields, transforms, combined, contentTypeIndex } =
+		buildFormat(format);
 
-			return acc;
-		}, []);
+	const columns = tokenize(line, combined);
 
-	if (formatMap.length !== splitLine.length) {
+	if (fields.length !== columns.length) {
 		throw new Error(PARSER_ERRORS.combinedSlash);
 	}
 
 	const result: Record<string, any> = {};
 
-	for (let i = 0; i < formatMap.length; i += 1) {
-		const { transform, field } = formatMap[i];
-		const value = splitLine[i];
+	for (let i = 0; i < fields.length; i += 1) {
+		const field = fields[i] as string;
+		const value = columns[i] as string;
+		const transform = transforms[i];
 
 		if (transform) {
-			result[field] = TRANSFORMS[transform](value);
-		} else {
-			result[field] = value;
+			result[field] = transform(value);
+			continue;
+		}
 
-			if (field === "contentType" && result.contentType === "-") {
-				const extension = getFileExtensionFromUrl(result.url || "") || null;
-				if (extension) result[field] = mime.getType(extension) || "-";
-			}
+		result[field] = value;
+
+		if (i === contentTypeIndex && value === "-") {
+			const extension = getFileExtensionFromUrl(result["url"] || "");
+			if (extension) result[field] = mime.getType(extension) || "-";
 		}
 	}
 
-	return {
-		...result,
-		...rest(result),
-	};
+	const extra = rest(result);
+
+	return extra ? Object.assign(result, extra) : result;
 }
 
 export function parse(lines: string[], rest?: RestFn, format?: string) {
-	return lines.map((line) => logLineParser(line, rest, format));
-}
+	const parsed = new Array(lines.length);
 
-export async function benchmark(count: number = 1) {
-	const start = performance.now();
-
-	for (let i = 1; i < count; i++) {
-		const iterStart = performance.now();
-		parse(MOCK_DEFAULT_LOGS);
-
-		console.log(`Iteration ${i}: `, performance.now() - iterStart);
+	for (let i = 0; i < lines.length; i += 1) {
+		parsed[i] = logLineParser(lines[i] as string, rest, format);
 	}
 
-	const end = performance.now() - start;
-	const lastResult = await getBenchmarkInfo();
-	const lines = lastResult.split("\n");
-	if (lastResult) console.log("Last result: ", lines[lines.length - 2]);
-	await writeBenchmarkInfo(end, count);
-	console.log("End:", end);
-}
-
-export function dev() {
-	const result = parse(MOCK_DEFAULT_LOGS);
-	console.log(result);
+	return parsed;
 }

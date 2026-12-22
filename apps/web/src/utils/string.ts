@@ -250,3 +250,9 @@ export function formatDuration(ms: string): { value: string; type: string } {
 		return { value: `${(duration / 1000).toFixed(1)}s`, type: "error" };
 	return { value: `${(duration / 1000).toFixed(1)}s`, type: "error" };
 }
+
+/** Short human duration for a response time: "37 ms", "1.25 s". */
+export function formatLatency(ms: number | undefined): string {
+	if (ms === undefined || Number.isNaN(ms)) return "-";
+	return ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(2)} s`;
+}

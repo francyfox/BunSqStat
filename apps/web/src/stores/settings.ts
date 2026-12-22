@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
 import { createRouter } from "radix3";
+import type { TAnomalySettings } from "server/schema";
 import { onMounted, reactive, ref } from "vue";
 import { useI18n } from "vue-i18n";
 import { api } from "@/api.ts";
@@ -22,6 +23,9 @@ export const useSettingsStore = defineStore(
 			origins: [],
 			aliases: "",
 		});
+
+		const anomalies = ref<TAnomalySettings>();
+		const anomalyDefaults = ref<TAnomalySettings>();
 
 		const error = ref();
 		const loading = ref(false);
@@ -216,6 +220,47 @@ export const useSettingsStore = defineStore(
 			}
 		}
 
+		async function getAnomalySettings() {
+			const response = await api.settings.anomalies.get();
+
+			if (response.error) {
+				error.value = response.error.message;
+			} else {
+				error.value = "";
+				anomalies.value = response.data.values;
+				anomalyDefaults.value = response.data.defaults;
+			}
+
+			return response;
+		}
+
+		async function setAnomalySettings(values: TAnomalySettings) {
+			const response = await api.settings.anomalies.post(values);
+
+			if (response.error) {
+				error.value = response.error.message;
+			} else {
+				error.value = "";
+				// The server may have corrected values (e.g. "high" below "spike")
+				anomalies.value = response.data;
+			}
+
+			return response;
+		}
+
+		async function resetAnomalySettings() {
+			const response = await api.settings.anomalies.delete();
+
+			if (response.error) {
+				error.value = response.error.message;
+			} else {
+				error.value = "";
+				await getAnomalySettings();
+			}
+
+			return response;
+		}
+
 		onMounted(() => {
 			if (!timezone.value) {
 				timezone.value = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -230,6 +275,11 @@ export const useSettingsStore = defineStore(
 			setAliases,
 			getMaxMemory,
 			setMaxMemory,
+			getAnomalySettings,
+			setAnomalySettings,
+			resetAnomalySettings,
+			anomalies,
+			anomalyDefaults,
 			setLocale,
 			getOrigins,
 			setOrigin,

@@ -1,4 +1,6 @@
 import { Elysia, t } from "elysia";
+import { AccessLogsInsightsService } from "@/modules/access-logs/metrics/insights";
+import { InsightsSchema } from "@/modules/access-logs/metrics/insights-types";
 import { AccessLogsMetricsService } from "@/modules/access-logs/metrics/service";
 import {
 	AccessLogMetricsSchema,
@@ -46,6 +48,22 @@ export const AccessLogsMetrics = new Elysia()
 				users: userInfo,
 			};
 		},
+	)
+	.get(
+		"/stats/access-logs/metrics/insights",
+		{
+			query: t.Partial(
+				t.Object({
+					startTime: t.Number({ description: `Timestamp like ${Date.now()}` }),
+					endTime: t.Number({ description: `Timestamp like ${Date.now()}` }),
+				}),
+			),
+			response: {
+				"200": InsightsSchema,
+			},
+		},
+		({ query }) =>
+			AccessLogsInsightsService.getInsights(query.startTime, query.endTime),
 	)
 	.get(
 		"/stats/access-logs/metrics/domains",

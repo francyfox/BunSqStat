@@ -18,10 +18,8 @@
 		"build": "turbo run build",
 		"dev": "turbo run dev",
 		"lint": "biome check .",
-		"test": "bun test apps/server/src/test",
-		"test:watch": "bun test --watch apps/server/src/test",
-		"test:generator": "bun test apps/server/src/test/log-generator.test.ts",
-		"test:simulator": "bun test apps/server/src/test/log-generator/log-simulator.test.ts"
+		"test": "bun test packages apps/server",
+		"test:watch": "bun test --watch packages apps/server"
 	},
 	"workspaces": [
 		"apps/*",
