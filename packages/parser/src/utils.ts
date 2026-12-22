@@ -1,7 +1,7 @@
 import { appendFile } from "node:fs/promises";
 import { join } from "node:path";
 
-const REGEX_NORM = /%["[\/#']?(?:-?\d+)?/g;
+const REGEX_NORM = /%["[/#']?(?:-?\d+)?/g;
 const REGEX_DYNAMIC_HEADER = /^%\{[^}]+\}[><]h$/;
 const REGEX_EXTRACT_HEADER = /^%\{([^}]+)\}/;
 const BENCHMARK_PATH = join(__dirname, "./__tests__/benchmark.log");
@@ -125,7 +125,7 @@ export function removeHTTPPrefix(token: string): string {
  * @example "%'rm" => true (raw encoding)
  */
 export function hasEncodingPrefix(token: string): boolean {
-	return /^%["\[#\/']/.test(token);
+	return /^%["[#/']/.test(token);
 }
 
 /**
@@ -133,7 +133,7 @@ export function hasEncodingPrefix(token: string): boolean {
  * @example '%"rm' => '"'
  */
 export function extractEncodingPrefix(token: string): string {
-	const match = token.match(/^%(["\[#\/'])/);
+	const match = token.match(/^%(["[#/'])/);
 	return match ? match[1] : "";
 }
 
@@ -142,7 +142,7 @@ export function extractEncodingPrefix(token: string): string {
  * @example '%"rm' => '%rm'
  */
 export function removeEncodingPrefix(token: string): string {
-	return token.replace(/^%["\[#\/']/, "%");
+	return token.replace(/^%["[#/']/, "%");
 }
 
 /**
@@ -151,7 +151,7 @@ export function removeEncodingPrefix(token: string): string {
  * @example '%-20ru' => true
  */
 export function hasWidthModifier(token: string): boolean {
-	return /^%["\[#\/']?-?\d+/.test(token);
+	return /^%["[#/']?-?\d+/.test(token);
 }
 
 /**
@@ -160,7 +160,7 @@ export function hasWidthModifier(token: string): boolean {
  * @example '%-20ru' => '-20'
  */
 export function extractWidthModifier(token: string): string {
-	const match = token.match(/^%["\[#\/']?(-?\d+)/);
+	const match = token.match(/^%["[#/']?(-?\d+)/);
 	return match ? match[1] : "";
 }
 
@@ -183,13 +183,13 @@ export function parseFormatString(format: string): string[] {
 			continue;
 		}
 
-		let tokenStart = i;
+		const tokenStart = i;
 		let tokenEnd = i + 1;
 
 		// Пропускаем encoding prefix
 		const prefixes = ["\\", "[", "#", "/", "'"] as const;
 
-		// @ts-ignore
+		// @ts-expect-error
 		if (prefixes.includes(format[tokenEnd])) {
 			tokenEnd++;
 		}

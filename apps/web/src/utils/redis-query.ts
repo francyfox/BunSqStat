@@ -47,7 +47,7 @@ export function buildSearchQuery(
 		case "duration":
 		case "resultStatus":
 		case "bytes":
-			if (value.match(/^[\[\(].*[\]\)]$/)) {
+			if (value.match(/^[[(].*[\])]$/)) {
 				return `@${fieldName}:${value}`;
 			} else {
 				return `@${fieldName}:[${value} ${value}]`;

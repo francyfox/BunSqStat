@@ -9,6 +9,18 @@ import {
 export const AccessLogsMetrics = new Elysia()
 	.get(
 		"/stats/access-logs/metrics",
+		{
+			query: t.Partial(
+				t.Object({
+					limit: t.Number({ default: 50 }),
+					startTime: t.Number({ description: `Timestamp like ${Date.now()}` }),
+					endTime: t.Number({ description: `Timestamp like ${Date.now()}` }),
+				}),
+			),
+			response: {
+				"200": AccessLogMetricsSchema,
+			},
+		},
 		async ({ query }) => {
 			const { limit } = query;
 
@@ -34,31 +46,9 @@ export const AccessLogsMetrics = new Elysia()
 				users: userInfo,
 			};
 		},
-		{
-			query: t.Partial(
-				t.Object({
-					limit: t.Number({ default: 50 }),
-					startTime: t.Partial(
-						t.Number({ description: `Timestamp like ${Date.now()}` }),
-					),
-					endTime: t.Partial(
-						t.Number({ description: `Timestamp like ${Date.now()}` }),
-					),
-				}),
-			),
-			response: {
-				"200": AccessLogMetricsSchema,
-			},
-		},
 	)
 	.get(
 		"/stats/access-logs/metrics/domains",
-		async ({ query }) => {
-			const response = await AccessLogsMetricsService.getDomainsInfo(
-				query as any,
-			); // TODO: types
-			return response;
-		},
 		{
 			query: t.Partial(MetricDomainOptionsSchema),
 			response: {
@@ -67,5 +57,11 @@ export const AccessLogsMetrics = new Elysia()
 					items: t.Array(MetricDomainItemSchema),
 				}),
 			},
+		},
+		async ({ query }) => {
+			const response = await AccessLogsMetricsService.getDomainsInfo(
+				query as any,
+			); // TODO: types
+			return response;
 		},
 	);

@@ -68,15 +68,15 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 			sidebar: [
 				{
 					label: "Getting-started",
-					autogenerate: { directory: "getting-started" },
+					items: [{ autogenerate: { directory: "getting-started" } }],
 				},
 				{
 					label: "Advanced",
-					autogenerate: { directory: "advanced" },
+					items: [{ autogenerate: { directory: "advanced" } }],
 				},
 				{
 					label: "About",
-					autogenerate: { directory: "about" },
+					items: [{ autogenerate: { directory: "about" } }],
 				},
 				...makeChangelogsSidebarLinks([
 					{

@@ -2,7 +2,7 @@ import { fileURLToPath, URL } from "node:url";
 import { sentryVitePlugin } from "@sentry/vite-plugin";
 import vue from "@vitejs/plugin-vue";
 import postcssCalc from "postcss-calc";
-// @ts-ignore
+// @ts-expect-error
 import postcssFor from "postcss-for";
 import postcssSimpleVars from "postcss-simple-vars";
 import UnoCSS from "unocss/vite";
@@ -16,11 +16,15 @@ export default defineConfig({
 		vue(),
 		VueRouter(),
 		UnoCSS(),
-		...(process.env.SENTRY_AUTH_TOKEN ? [sentryVitePlugin({
-			org: "hellizart",
-			project: "javascript-vue",
-			authToken: process.env.SENTRY_AUTH_TOKEN,
-		})] : []),
+		...(process.env.SENTRY_AUTH_TOKEN
+			? [
+					sentryVitePlugin({
+						org: "hellizart",
+						project: "javascript-vue",
+						authToken: process.env.SENTRY_AUTH_TOKEN,
+					}),
+				]
+			: []),
 	],
 	css: {
 		postcss: {

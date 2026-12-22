@@ -1,12 +1,28 @@
 {
-	"$schema": "https://biomejs.dev/schemas/2.2.2/schema.json",
+	"$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
 	"vcs": {
 		"enabled": false,
 		"clientKind": "git",
 		"useIgnoreFile": false
 	},
 	"files": {
-		"ignoreUnknown": false
+		"ignoreUnknown": false,
+		"includes": [
+			"**",
+			"!**/node_modules",
+			"!**/dist",
+			"!**/.turbo",
+			"!**/.astro",
+			"!**/.vercel",
+			"!**/public",
+			"!**/typed-router.d.ts",
+			"!**/*.md",
+			"!**/*.yml",
+			"!**/*.yaml",
+			"!docker",
+			"!logs",
+			"!packages/i18n/locales"
+		]
 	},
 	"formatter": {
 		"enabled": true,
@@ -15,7 +31,7 @@
 	"linter": {
 		"enabled": true,
 		"rules": {
-			"recommended": true
+			"preset": "recommended"
 		}
 	},
 	"javascript": {

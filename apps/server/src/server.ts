@@ -1,8 +1,8 @@
 import cluster from "node:cluster";
-import { cors } from "@elysiajs/cors";
-import { swagger } from "@elysiajs/swagger";
+import { cors } from "@elysia/cors";
+import { openapi } from "@elysia/openapi";
 import * as Sentry from "@sentry/bun";
-import { Elysia } from "elysia";
+import { Elysia, NotFound, ValidationError } from "elysia";
 import { rateLimit } from "elysia-rate-limit";
 import { config } from "@/config";
 import { loggerPlugin } from "@/libs/logger";
@@ -34,28 +34,29 @@ process.on("unhandledRejection", (error) => {
 });
 
 const app = new Elysia()
-	// @ts-ignore
-	.use([loggerPlugin, routes, cors(), swagger(), rateLimit()])
-	.onError(({ error, code, set }) => {
+	// @ts-expect-error
+	.use([loggerPlugin, routes, cors(), openapi(), rateLimit()])
+	.onError(({ error, set }) => {
 		console.log(error);
 		Sentry.captureException(error);
-		if (code === "VALIDATION") {
+		const err = error instanceof Error ? error : new Error(String(error));
+		if (error instanceof ValidationError) {
 			set.status = 400;
 			return {
 				error: "Validation error",
-				message: error.message,
-				stack: error.stack.split("\n"),
+				message: err.message,
+				stack: err.stack?.split("\n"),
 			};
 		}
-		if (code === "NOT_FOUND") {
+		if (error instanceof NotFound) {
 			set.status = 404;
 			return { error: "Not found" };
 		}
 		set.status = 500;
 		return {
 			error: "Internal server error",
-			message: error.message,
-			stack: error.stack.split("\n"),
+			message: err.message,
+			stack: err.stack?.split("\n"),
 		};
 	})
 	.onRequest(({ request, path }) => {

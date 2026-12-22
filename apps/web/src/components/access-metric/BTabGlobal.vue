@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import MasonryWall from "@yeger/vue-masonry-wall";
+import { MasonryWall } from "@yeger/vue-masonry-wall";
 import { storeToRefs } from "pinia";
 import { computed, h } from "vue";
 import BCardBytes from "@/components/access-metric/masonry-wall/BCardBytes.vue";

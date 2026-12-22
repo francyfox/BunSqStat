@@ -27,7 +27,7 @@ function shutdownWorkers() {
 	redisClient.close();
 	redisSubscriber.close();
 
-	// @ts-ignore
+	// @ts-expect-error
 	for (const worker of Object.values(cluster.workers)) {
 		worker?.kill("SIGTERM");
 	}
@@ -64,7 +64,7 @@ async function startPrimary() {
 		);
 
 		if (isShuttingDown) {
-			// @ts-ignore
+			// @ts-expect-error
 			if (Object.keys(cluster.workers).length === 0) {
 				console.log("All workers have exited. Master process shutting down.");
 				process.exit(0); // The final exit point for the cluster

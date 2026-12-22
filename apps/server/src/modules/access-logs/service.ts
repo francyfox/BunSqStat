@@ -90,7 +90,7 @@ export const AccessLogService = {
 			"log_idx",
 			search || "*",
 			"SORTBY",
-			(sortBy || "timestamp, DESC").split(","),
+			...(sortBy || "timestamp,DESC").split(",").map((s) => s.trim()),
 			"LIMIT",
 			(((page || 1) - 1) * pageSize).toString(),
 			pageSize.toString(),

@@ -154,7 +154,7 @@ export const AccessLogsMetricsService = {
 
 				let hitCount = 0;
 				try {
-					const escapedContentType = contentType.replace(/[/\-\.]/g, "\\$&");
+					const escapedContentType = contentType.replace(/[/\-.]/g, "\\$&");
 					const hitQuery =
 						TIMESTAMP === "*"
 							? `(@contentType:${escapedContentType} @resultType:*HIT*)`

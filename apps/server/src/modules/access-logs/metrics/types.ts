@@ -1,4 +1,5 @@
-import { type Static, t } from "elysia";
+import { t } from "elysia";
+import type { Static } from "typebox";
 
 export const statusCodes = t.Object({
 	items: t.Array(
@@ -84,10 +85,8 @@ export const MetricDomainOptionsSchema = t.Object({
 		t.Literal("errorsRate"),
 	]),
 	sortOrder: t.Union([t.Literal("ASC"), t.Literal("DESC")]),
-	startTime: t.Partial(
-		t.Number({ description: `Timestamp like ${Date.now()}` }),
-	),
-	endTime: t.Partial(t.Number({ description: `Timestamp like ${Date.now()}` })),
+	startTime: t.Number({ description: `Timestamp like ${Date.now()}` }),
+	endTime: t.Number({ description: `Timestamp like ${Date.now()}` }),
 });
 
 export type TMetricDomainOptions = Static<typeof MetricDomainOptionsSchema>;

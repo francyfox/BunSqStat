@@ -38,7 +38,10 @@ services:
       - REDIS_PASSWORD=123
     command: redis-server ./redis-stack.conf --requirepass 123
     healthcheck:
-      test: [ "CMD", "redis-cli", "--raw", "incr", "ping" ]
+      test: [ "CMD-SHELL", "redis-cli --tls --cacert /tls/ca.crt --cert /tls/client.crt --key /tls/client.key -a \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep -q PONG" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     volumes:
       - ./docker/redis/redis.conf:/redis-stack.conf
       - ./docker/redis/tls:/tls:ro

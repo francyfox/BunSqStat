@@ -1,5 +1,5 @@
 import * as Sentry from "@sentry/bun";
-import { Elysia } from "elysia";
+import { Elysia, ValidationError } from "elysia";
 import { config } from "@/config";
 
 const SENTRY_HOST = "o450533.ingest.us.sentry.io";
@@ -15,15 +15,15 @@ export const SentryProxy = new Elysia()
 				integrations: [
 					Sentry.consoleLoggingIntegration({ levels: ["warn", "error"] }),
 					Sentry.httpIntegration(),
-					Sentry.nativeNodeFetchIntegration(),
+					Sentry.fetchIntegration(),
 				],
 			});
 		}
 	})
-	// @ts-ignore
-	.onError(({ code, error }) => {
+	// @ts-expect-error
+	.onError(({ error }) => {
 		Sentry.captureException(error);
-		if (code === "VALIDATION") {
+		if (error instanceof ValidationError) {
 			return error.message;
 		}
 	})
@@ -33,6 +33,16 @@ export const SentryProxy = new Elysia()
 	})
 	.post(
 		"/sentry",
+		{
+			parse: () => {
+				return null;
+			},
+			detail: {
+				tags: ["sentry"],
+				description:
+					"Tunnel endpoint for Sentry envelope requests from frontend",
+			},
+		},
 		async ({ request, set }) => {
 			const clonedRequest = request.clone();
 			const envelopeBytes = await clonedRequest.arrayBuffer();
@@ -91,15 +101,5 @@ export const SentryProxy = new Elysia()
 					detail: (e as Error).message,
 				};
 			}
-		},
-		{
-			parse: () => {
-				return null;
-			},
-			detail: {
-				tags: ["sentry"],
-				description:
-					"Tunnel endpoint for Sentry envelope requests from frontend",
-			},
 		},
 	);

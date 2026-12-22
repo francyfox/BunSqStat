@@ -9,7 +9,7 @@ export const sentryInit = (app: App<any>, router: Router) => {
 			app,
 			dsn: "https://d156531d5cf75eb9a43f196ae2177dba@o450533.ingest.us.sentry.io/4510335880265728",
 			tunnel: "/api/sentry",
-			sendDefaultPii: true,
+			dataCollection: { userInfo: true },
 			integrations: [
 				Sentry.consoleLoggingIntegration({ levels: ["warn", "error"] }),
 				Sentry.globalHandlersIntegration(),

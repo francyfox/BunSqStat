@@ -3,8 +3,6 @@ import { Elysia, t } from "elysia";
 export const Health = new Elysia()
 	.get(
 		"/ping",
-		// @ts-ignore
-		() => "pong",
 		{
 			detail: {
 				description: "Use for ping",
@@ -13,13 +11,10 @@ export const Health = new Elysia()
 				"200": t.Literal("pong"),
 			},
 		},
+		() => "pong",
 	)
 	.get(
 		"/health",
-		// @ts-ignore
-		() => {
-			return { status: "ok", timestamp: new Date().toISOString() };
-		},
 		{
 			detail: {
 				description: "Health check endpoint",
@@ -28,5 +23,8 @@ export const Health = new Elysia()
 				status: t.Literal("ok"),
 				timestamp: t.String(),
 			}),
+		},
+		() => {
+			return { status: "ok", timestamp: new Date().toISOString() };
 		},
 	);

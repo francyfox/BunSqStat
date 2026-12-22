@@ -4,14 +4,6 @@ import { AccessLogSchema } from "@/modules/access-logs/types";
 
 export const Stats = new Elysia({ prefix: "/stats" }).get(
 	"/",
-	async () => {
-		const accessLog = await AccessLogService.getLogs();
-		const items = {
-			accessLog,
-		};
-
-		return items;
-	},
 	{
 		detail: {
 			description: "Return all stats from all logs",
@@ -24,5 +16,13 @@ export const Stats = new Elysia({ prefix: "/stats" }).get(
 				}),
 			}),
 		},
+	},
+	async () => {
+		const accessLog = await AccessLogService.getLogs();
+		const items = {
+			accessLog,
+		};
+
+		return items;
 	},
 );

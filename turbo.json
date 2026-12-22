@@ -13,9 +13,6 @@
 			"env": ["NODE_ENV"],
 			"inputs": ["src/**", "../../apps/server/src/export.ts"]
 		},
-		"check-types": {
-			"dependsOn": ["^check-types"]
-		},
 		"dev": {
 			"persistent": true,
 			"cache": false

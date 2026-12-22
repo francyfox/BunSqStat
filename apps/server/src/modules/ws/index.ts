@@ -1,4 +1,5 @@
 import { Elysia, t } from "elysia";
+import { websocket } from "elysia/websocket";
 import { nanoid } from "nanoid";
 import { config } from "@/config";
 import { STALE_TIMEOUT } from "@/consts";
@@ -19,14 +20,12 @@ setInterval(
 	STALE_TIMEOUT,
 );
 
+const sockets = new Map<string, { clientId: string; channel: string }>();
+
 const wsConfig = {
 	body: t.Any(),
 	open(ws: any) {
-		const {
-			data: {
-				params: { log },
-			},
-		} = ws;
+		const { log } = ws.params as { log: string };
 
 		const clientId = nanoid(10);
 		const client: WebSocketClient = {
@@ -36,8 +35,7 @@ const wsConfig = {
 			channel: log,
 		};
 
-		(ws.data as any).clientId = clientId;
-		(ws.data as any).channel = log;
+		sockets.set(ws.id, { clientId, channel: log });
 
 		WsService.connectedClients.set(clientId, client);
 		ws.subscribe(log);
@@ -56,8 +54,8 @@ const wsConfig = {
 		}
 	},
 	message(ws: any, message: any) {
-		const clientId = (ws.data as any).clientId;
-		const client = WsService.connectedClients.get(clientId);
+		const clientId = sockets.get(ws.id)?.clientId;
+		const client = clientId && WsService.connectedClients.get(clientId);
 
 		if (client) {
 			client.lastPing = Date.now();
@@ -74,9 +72,9 @@ const wsConfig = {
 		}
 	},
 	close(ws: any) {
-		const channel = (ws.data as any).channel ?? "access-logs";
+		const { clientId, channel = "access-logs" } = sockets.get(ws.id) ?? {};
+		sockets.delete(ws.id);
 		ws.unsubscribe(channel);
-		const clientId = (ws.data as any).clientId;
 		if (clientId && WsService.connectedClients.has(clientId)) {
 			WsService.connectedClients.delete(clientId);
 			console.info(
@@ -87,6 +85,7 @@ const wsConfig = {
 };
 
 export const WS = new Elysia()
+	.use(websocket())
 	.model({
 		"log.response": LogModel,
 	})

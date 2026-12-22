@@ -5,11 +5,6 @@ import { AccessLogSchema } from "@/modules/access-logs/types";
 export const AccessLogs = new Elysia()
 	.get(
 		"/stats/access-logs",
-		async ({ query }) => {
-			const data = await AccessLogService.getLogs(query);
-
-			return data;
-		},
 		{
 			query: t.Partial(
 				t.Object({
@@ -30,16 +25,21 @@ export const AccessLogs = new Elysia()
 				}),
 			},
 		},
+		async ({ query }) => {
+			const data = await AccessLogService.getLogs(query);
+
+			return data;
+		},
 	)
 	.delete(
 		"/stats/access-logs",
+		{
+			detail: { description: "Drop access logs" },
+			response: t.Object({ success: t.Boolean() }),
+		},
 		async () => {
 			await AccessLogService.dropLogs();
 
 			return { success: true };
-		},
-		{
-			detail: { description: "Drop access logs" },
-			response: t.Object({ success: t.Boolean() }),
 		},
 	);

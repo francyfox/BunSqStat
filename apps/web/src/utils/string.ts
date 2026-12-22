@@ -37,7 +37,7 @@ export function pascalToKebabCase(pascalCaseString: string) {
 /**
  * Characters that need to be escaped in Redis Search queries
  */
-const REDIS_SEARCH_SPECIAL_CHARS = /[.,()\[\]{}~*?"'|&!@:+=^$\-]/g;
+const REDIS_SEARCH_SPECIAL_CHARS = /[.,()[\]{}~*?"'|&!@:+=^$-]/g;
 
 /**
  * Escapes special characters for Redis Search queries
@@ -131,10 +131,7 @@ export function createIPQuery(field: string, ip: string): string {
  */
 export function createWildcardQuery(field: string, pattern: string): string {
 	// Don't escape * and ? in wildcard queries, but escape other special chars
-	const escapedPattern = pattern.replace(
-		/[.,()\[\]{}~"'|&!@:+=^$\\-]/g,
-		"\\$&",
-	);
+	const escapedPattern = pattern.replace(/[.,()[\]{}~"'|&!@:+=^$\\-]/g, "\\$&");
 	return `@${field}:${escapedPattern}`;
 }
 
@@ -157,7 +154,7 @@ export function createURLQuery(field: string, url: string): string {
 	const cleanUrl = url.replace(/^https?:\/\//, "");
 
 	// For very long URLs with many special chars, use wildcard search
-	if (cleanUrl.length > 50 && /[=\-]/.test(cleanUrl)) {
+	if (cleanUrl.length > 50 && /[=-]/.test(cleanUrl)) {
 		// Extract unique part from long URLs for better matching
 		const parts = cleanUrl.split("/");
 		if (parts.length > 1 && (parts[1] || "").length > 10) {
