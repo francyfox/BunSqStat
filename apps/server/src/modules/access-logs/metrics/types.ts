@@ -1,4 +1,5 @@
-import { type Static, t } from "elysia";
+import { t } from "elysia";
+import type { Static } from "typebox";
 
 export const statusCodes = t.Object({
 	items: t.Array(
@@ -24,7 +25,10 @@ export const contentTypeStats = t.Object({
 
 export const AccessLogMetricsSchema = t.Object({
 	currentStates: t.Object({
-		rps: t.Union([t.Number(), t.Any()]),
+		/** requests per second over the last minute of the window */
+		rps: t.Number(),
+		/** requests in the whole selected window */
+		requests: t.Number(),
 		statusCodes,
 		maxMemory: t.Number(),
 		usedMemory: t.Number(),
@@ -84,10 +88,8 @@ export const MetricDomainOptionsSchema = t.Object({
 		t.Literal("errorsRate"),
 	]),
 	sortOrder: t.Union([t.Literal("ASC"), t.Literal("DESC")]),
-	startTime: t.Partial(
-		t.Number({ description: `Timestamp like ${Date.now()}` }),
-	),
-	endTime: t.Partial(t.Number({ description: `Timestamp like ${Date.now()}` })),
+	startTime: t.Number({ description: `Timestamp like ${Date.now()}` }),
+	endTime: t.Number({ description: `Timestamp like ${Date.now()}` }),
 });
 
 export type TMetricDomainOptions = Static<typeof MetricDomainOptionsSchema>;

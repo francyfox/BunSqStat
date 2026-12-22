@@ -19,15 +19,15 @@ export const regexMap = new Map<string, RegExp>([
 	],
 	[
 		"hierarchyType",
-		/^\d+\.\d+\s+\d+\s+\d+\.\d+\.\d+\.\d+\s+[A-Z_]+\/\d+\s+\d+\s+\w+\s+\S+\s+\S+\s+([A-Z_]+)\/[\d\.-]+/,
+		/^\d+\.\d+\s+\d+\s+\d+\.\d+\.\d+\.\d+\s+[A-Z_]+\/\d+\s+\d+\s+\w+\s+\S+\s+\S+\s+([A-Z_]+)\/[\d.-]+/,
 	],
 	[
 		"serverIP",
-		/^\d+\.\d+\s+\d+\s+\d+\.\d+\.\d+\.\d+\s+[A-Z_]+\/\d+\s+\d+\s+\w+\s+\S+\s+\S+\s+[A-Z_]+\/([\d\.-]+)/,
+		/^\d+\.\d+\s+\d+\s+\d+\.\d+\.\d+\.\d+\s+[A-Z_]+\/\d+\s+\d+\s+\w+\s+\S+\s+\S+\s+[A-Z_]+\/([\d.-]+)/,
 	],
 	[
 		"contentType",
-		/^\d+\.\d+\s+\d+\s+\d+\.\d+\.\d+\.\d+\s+[A-Z_]+\/\d+\s+\d+\s+\w+\s+\S+\s+\S+\s+[A-Z_]+\/[\d\.-]+\s+(.+)$/,
+		/^\d+\.\d+\s+\d+\s+\d+\.\d+\.\d+\.\d+\s+[A-Z_]+\/\d+\s+\d+\s+\w+\s+\S+\s+\S+\s+[A-Z_]+\/[\d.-]+\s+(.+)$/,
 	],
 ]);
 

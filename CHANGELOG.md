@@ -1,3 +1,34 @@
+## 0.29.0 - 22 Dec 2026
+
+Feature:
+- Log source switch: `LOG_SOURCE=udp|file` (default `udp`)
+- - `file` follows the Squid access log: the position is saved in Redis, so nothing is lost while the backend is down. Handles rotation (`squid -k rotate`) and truncation, reads a half-written line only when it is complete, and starts from the end of the file on the first run
+- - New env: `LOG_FILE`, `LOG_FROM_START`, `LOG_POLL_MS`
+- - Squid must write the file with `umask 022` and the log folder must be writable by the squid user (see `.env.example`, `docker/squid.conf`)
+- New metrics (`GET /stats/access-logs/metrics/insights`)
+- - Response time percentiles: p50, p95, p99, average, slowest
+- - Top domains by traffic and by requests
+- - Anomalies: the latest interval of the period against the earlier ones (traffic, errors, one client's requests, traffic and errors)
+- - System state: log source, stored and skipped lines, last write, Squid to Redis delay, unread part of the file
+- Anomaly thresholds are editable in Settings (stored in Redis, no restart needed)
+- Faster log line parser (about 1.6x), tests and a benchmark (`bun run benchmark` in `packages/parser`)
+- Accessibility: skip link, landmarks, labels for icon buttons, `lang` follows the interface language, `color-scheme`, reduced motion
+
+Bugfix:
+- RPS: the current rate used the whole period as divisor, the newest bar of the chart was always empty, and the request count under the rate was wrong. The chart now splits the period into 12 equal intervals ending at its end
+- A line that can't be parsed no longer drops the whole UDP datagram; it is skipped and logged together with the line
+- `/stats` returned 500 for a sort order with a space (`timestamp, DESC`)
+- A search the index can't run now returns 400 with the reason instead of 500
+- Errors inside routes were never sent to backend Sentry (the error hook only covered routes declared after it). Now they are; 404 and validation errors are not
+- Frontend Sentry no longer reports 4xx responses and network failures of the browser
+- Redis healthcheck over TLS, certificates mounted in the production compose
+- Space between the settings blocks and the danger zone
+
+Chore:
+- Updated all dependencies: Elysia 2 (release candidate), Vite 8, Astro 7, Pinia 4, vue-router 5, Sentry 11
+- `bun run lint` is now `biome check`; removed `tsc`, `vue-tsc` and the unused `chokidar`
+- `bun run test` also runs the server tests
+
 ## 0.28.6 - 08 Dec 2025
 
 Bugfix:

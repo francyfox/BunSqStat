@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BAnomalySettings from "@/components/settings/BAnomalySettings.vue";
 import BAppSettings from "@/components/settings/BAppSettings.vue";
 import BDangerZone from "@/components/settings/BDangerZone.vue";
 import BRedisSettings from "@/components/settings/BRedisSettings.vue";
@@ -10,8 +11,9 @@ import BRedisSettings from "@/components/settings/BRedisSettings.vue";
       <div class="flex flex-col gap-5">
         <BRedisSettings />
         <BAppSettings />
+        <BAnomalySettings />
+        <BDangerZone />
       </div>
-      <BDangerZone />
     </div>
   </section>
 </template>

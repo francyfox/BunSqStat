@@ -1,9 +1,8 @@
 <script setup lang="ts">
-
 </script>
 
 <template>
-  <div class="wrap-anim">
+  <div class="wrap-anim" aria-hidden="true">
     <div class="anim"></div>
   </div>
 </template>

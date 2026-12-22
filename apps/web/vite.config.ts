@@ -2,7 +2,7 @@ import { fileURLToPath, URL } from "node:url";
 import { sentryVitePlugin } from "@sentry/vite-plugin";
 import vue from "@vitejs/plugin-vue";
 import postcssCalc from "postcss-calc";
-// @ts-ignore
+// @ts-expect-error
 import postcssFor from "postcss-for";
 import postcssSimpleVars from "postcss-simple-vars";
 import UnoCSS from "unocss/vite";
@@ -13,14 +13,25 @@ import { defineConfig } from "vite";
 // https://vite.dev/config/
 export default defineConfig({
 	plugins: [
-		vue(),
+		vue({
+			template: {
+				compilerOptions: {
+					// <search> is a native HTML element Vue's tag list doesn't know yet
+					isCustomElement: (tag) => tag === "search",
+				},
+			},
+		}),
 		VueRouter(),
 		UnoCSS(),
-		...(process.env.SENTRY_AUTH_TOKEN ? [sentryVitePlugin({
-			org: "hellizart",
-			project: "javascript-vue",
-			authToken: process.env.SENTRY_AUTH_TOKEN,
-		})] : []),
+		...(process.env.SENTRY_AUTH_TOKEN
+			? [
+					sentryVitePlugin({
+						org: "hellizart",
+						project: "javascript-vue",
+						authToken: process.env.SENTRY_AUTH_TOKEN,
+					}),
+				]
+			: []),
 	],
 	css: {
 		postcss: {

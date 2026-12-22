@@ -2,6 +2,8 @@ import { memoryUsage } from "bun:jsc";
 import logixlysia, { createLogger } from "logixlysia";
 import { config } from "@/config";
 
+type LogLevel = "DEBUG" | "INFO" | "WARNING" | "ERROR";
+
 const defaultOptions = {
 	logRotation: {
 		maxSize: "400k",
@@ -14,8 +16,8 @@ const defaultOptions = {
 	logFilter: {
 		level:
 			config.NODE_ENV === "production"
-				? ["ERROR", "WARNING"]
-				: ["DEBUG", "INFO", "WARNING", "ERROR"],
+				? (["ERROR", "WARNING"] as LogLevel[])
+				: (["DEBUG", "INFO", "WARNING", "ERROR"] as LogLevel[]),
 	},
 };
 

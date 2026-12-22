@@ -1,4 +1,9 @@
 import { regexMap } from "./consts";
+import type { TAnomalySettings } from "./modules/access-logs/metrics/anomaly-settings";
+import type {
+	TAnomaly,
+	TInsightsResponse,
+} from "./modules/access-logs/metrics/insights-types";
 import type {
 	TAccessLogMetricsResponse,
 	TMetricDomainItem,
@@ -13,6 +18,9 @@ export {
 	type getLogParams,
 	type TAccessLog,
 	type TAccessLogMetricsResponse,
+	type TAnomaly,
+	type TAnomalySettings,
+	type TInsightsResponse,
 	type TMetricDomainItem,
 	type TMetricDomainOptions,
 };

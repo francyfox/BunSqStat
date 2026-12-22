@@ -1,34 +1,33 @@
-import { appendFile } from "node:fs/promises";
-import { join } from "node:path";
-
-const REGEX_NORM = /%["[\/#']?(?:-?\d+)?/g;
+const REGEX_NORM = /%["[/#']?(?:-?\d+)?/g;
 const REGEX_DYNAMIC_HEADER = /^%\{[^}]+\}[><]h$/;
 const REGEX_EXTRACT_HEADER = /^%\{([^}]+)\}/;
-const BENCHMARK_PATH = join(__dirname, "./__tests__/benchmark.log");
 
-export async function writeBenchmarkInfo(time: number, iterations: number) {
-	const date = new Date().toISOString();
-	const file = Bun.file(BENCHMARK_PATH);
-	await appendFile(BENCHMARK_PATH, `${date} ${iterations} ${time}\n`);
+function isAlphaNumeric(code: number) {
+	return (
+		(code >= 48 && code <= 57) ||
+		(code >= 65 && code <= 90) ||
+		(code >= 97 && code <= 122)
+	);
 }
 
-export async function getBenchmarkInfo() {
-	const file = Bun.file(BENCHMARK_PATH);
-	if (await file.exists()) return file.text();
+/**
+ * Last run of [a-zA-Z0-9] that directly follows a ".", or null.
+ * Same result as the last match of /(?<=\.)[a-zA-Z0-9]+/g, without a regex.
+ * @example "https://a.com/x.tar.gz?v=1.5" => "5"
+ */
+export function getFileExtensionFromUrl(url: string): string | null {
+	for (let dot = url.length - 2; dot >= 0; dot -= 1) {
+		if (url.charCodeAt(dot) !== 46) continue;
 
-	return "";
-}
+		let end = dot + 1;
+		while (end < url.length && isAlphaNumeric(url.charCodeAt(end))) end += 1;
 
-export function getFileExtensionFromUrl(url: string) {
-	const regex = /(?<=\.)[a-zA-Z0-9]+/gm;
-	const match = url.match(regex);
-
-	if (match) {
-		return match.pop();
-	} else {
-		return null;
+		if (end > dot + 1) return url.slice(dot + 1, end);
 	}
+
+	return null;
 }
+
 /**
  * Утилиты для работы с динамическими паттернами Squid logformat
  */
@@ -125,7 +124,7 @@ export function removeHTTPPrefix(token: string): string {
  * @example "%'rm" => true (raw encoding)
  */
 export function hasEncodingPrefix(token: string): boolean {
-	return /^%["\[#\/']/.test(token);
+	return /^%["[#/']/.test(token);
 }
 
 /**
@@ -133,7 +132,7 @@ export function hasEncodingPrefix(token: string): boolean {
  * @example '%"rm' => '"'
  */
 export function extractEncodingPrefix(token: string): string {
-	const match = token.match(/^%(["\[#\/'])/);
+	const match = token.match(/^%(["[#/'])/);
 	return match ? match[1] : "";
 }
 
@@ -142,7 +141,7 @@ export function extractEncodingPrefix(token: string): string {
  * @example '%"rm' => '%rm'
  */
 export function removeEncodingPrefix(token: string): string {
-	return token.replace(/^%["\[#\/']/, "%");
+	return token.replace(/^%["[#/']/, "%");
 }
 
 /**
@@ -151,7 +150,7 @@ export function removeEncodingPrefix(token: string): string {
  * @example '%-20ru' => true
  */
 export function hasWidthModifier(token: string): boolean {
-	return /^%["\[#\/']?-?\d+/.test(token);
+	return /^%["[#/']?-?\d+/.test(token);
 }
 
 /**
@@ -160,7 +159,7 @@ export function hasWidthModifier(token: string): boolean {
  * @example '%-20ru' => '-20'
  */
 export function extractWidthModifier(token: string): string {
-	const match = token.match(/^%["\[#\/']?(-?\d+)/);
+	const match = token.match(/^%["[#/']?(-?\d+)/);
 	return match ? match[1] : "";
 }
 
@@ -183,13 +182,13 @@ export function parseFormatString(format: string): string[] {
 			continue;
 		}
 
-		let tokenStart = i;
+		const tokenStart = i;
 		let tokenEnd = i + 1;
 
 		// Пропускаем encoding prefix
 		const prefixes = ["\\", "[", "#", "/", "'"] as const;
 
-		// @ts-ignore
+		// @ts-expect-error
 		if (prefixes.includes(format[tokenEnd])) {
 			tokenEnd++;
 		}

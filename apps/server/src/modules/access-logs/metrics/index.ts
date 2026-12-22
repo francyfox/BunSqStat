@@ -1,4 +1,6 @@
 import { Elysia, t } from "elysia";
+import { AccessLogsInsightsService } from "@/modules/access-logs/metrics/insights";
+import { InsightsSchema } from "@/modules/access-logs/metrics/insights-types";
 import { AccessLogsMetricsService } from "@/modules/access-logs/metrics/service";
 import {
 	AccessLogMetricsSchema,
@@ -9,6 +11,18 @@ import {
 export const AccessLogsMetrics = new Elysia()
 	.get(
 		"/stats/access-logs/metrics",
+		{
+			query: t.Partial(
+				t.Object({
+					limit: t.Number({ default: 50 }),
+					startTime: t.Number({ description: `Timestamp like ${Date.now()}` }),
+					endTime: t.Number({ description: `Timestamp like ${Date.now()}` }),
+				}),
+			),
+			response: {
+				"200": AccessLogMetricsSchema,
+			},
+		},
 		async ({ query }) => {
 			const { limit } = query;
 
@@ -34,31 +48,25 @@ export const AccessLogsMetrics = new Elysia()
 				users: userInfo,
 			};
 		},
+	)
+	.get(
+		"/stats/access-logs/metrics/insights",
 		{
 			query: t.Partial(
 				t.Object({
-					limit: t.Number({ default: 50 }),
-					startTime: t.Partial(
-						t.Number({ description: `Timestamp like ${Date.now()}` }),
-					),
-					endTime: t.Partial(
-						t.Number({ description: `Timestamp like ${Date.now()}` }),
-					),
+					startTime: t.Number({ description: `Timestamp like ${Date.now()}` }),
+					endTime: t.Number({ description: `Timestamp like ${Date.now()}` }),
 				}),
 			),
 			response: {
-				"200": AccessLogMetricsSchema,
+				"200": InsightsSchema,
 			},
 		},
+		({ query }) =>
+			AccessLogsInsightsService.getInsights(query.startTime, query.endTime),
 	)
 	.get(
 		"/stats/access-logs/metrics/domains",
-		async ({ query }) => {
-			const response = await AccessLogsMetricsService.getDomainsInfo(
-				query as any,
-			); // TODO: types
-			return response;
-		},
 		{
 			query: t.Partial(MetricDomainOptionsSchema),
 			response: {
@@ -67,5 +75,11 @@ export const AccessLogsMetrics = new Elysia()
 					items: t.Array(MetricDomainItemSchema),
 				}),
 			},
+		},
+		async ({ query }) => {
+			const response = await AccessLogsMetricsService.getDomainsInfo(
+				query as any,
+			); // TODO: types
+			return response;
 		},
 	);

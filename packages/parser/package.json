@@ -11,11 +11,10 @@
 	},
 	"description": "",
 	"scripts": {
-		"dev": "bun --watch src/index.ts --dev",
-		"benchmark": "bun src/index.ts --benchmark=1000",
-		"test": "echo \"Error: no test specified\" && exit 1"
+		"benchmark": "bun bench/run.ts",
+		"test": "bun test"
 	},
 	"dependencies": {
-		"mime": "^4.1.0"
+		"mime": "^4.1.2"
 	}
 }

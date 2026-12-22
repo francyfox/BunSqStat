@@ -2,6 +2,7 @@
 @import "./assets/rainbox.pcss";
 
 :root {
+	color-scheme: dark;
 	--font-mono:
 		"Fira Code", "SF Mono", "Monaco", "Inconsolata", "Fira Mono",
 		"Droid Sans Mono", "Source Code Pro", "Consolas", "Courier New", monospace;
@@ -26,4 +27,24 @@ body {
 	font-family: var(--font-sans);
 	background: var(--c-bg-dark);
 	color: var(--text);
+}
+
+/* Skip link: off-screen until a keyboard user focuses it */
+.skip-link {
+	position: absolute;
+	inset-block-start: 0;
+	inset-inline-start: 0;
+	z-index: 100;
+	padding: 0.75rem 1rem;
+	background: var(--c-bg-dark);
+	color: var(--text);
+	transform: translateY(-100%);
+}
+
+.skip-link:focus-visible {
+	transform: none;
+}
+
+main:focus {
+	outline: none;
 }

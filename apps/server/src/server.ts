@@ -1,10 +1,11 @@
 import cluster from "node:cluster";
-import { cors } from "@elysiajs/cors";
-import { swagger } from "@elysiajs/swagger";
+import { cors } from "@elysia/cors";
+import { openapi } from "@elysia/openapi";
 import * as Sentry from "@sentry/bun";
-import { Elysia } from "elysia";
+import { Elysia, NotFound, ValidationError } from "elysia";
 import { rateLimit } from "elysia-rate-limit";
 import { config } from "@/config";
+import { InvalidSearchError } from "@/libs/errors";
 import { loggerPlugin } from "@/libs/logger";
 import { redisClient, redisSubscriber } from "@/libs/redis";
 import { routes } from "@/routes";
@@ -34,30 +35,27 @@ process.on("unhandledRejection", (error) => {
 });
 
 const app = new Elysia()
-	// @ts-ignore
-	.use([loggerPlugin, routes, cors(), swagger(), rateLimit()])
-	.onError(({ error, code, set }) => {
-		console.log(error);
-		Sentry.captureException(error);
-		if (code === "VALIDATION") {
-			set.status = 400;
-			return {
-				error: "Validation error",
-				message: error.message,
-				stack: error.stack.split("\n"),
-			};
-		}
-		if (code === "NOT_FOUND") {
+	// Declared before the routes: a hook only covers routes registered after it
+	.onError({ as: "global" }, ({ error, set }) => {
+		if (error instanceof NotFound) {
 			set.status = 404;
 			return { error: "Not found" };
 		}
-		set.status = 500;
-		return {
-			error: "Internal server error",
-			message: error.message,
-			stack: error.stack.split("\n"),
-		};
+
+		if (error instanceof InvalidSearchError) {
+			set.status = 400;
+			return { error: "Invalid search", message: error.message };
+		}
+
+		// Wrong input from a client is not a bug in the server: don't send it to Sentry
+		if (error instanceof ValidationError) return undefined;
+
+		console.log(error);
+		Sentry.captureException(error);
+		return undefined; // keep the default response
 	})
+	// @ts-expect-error
+	.use([loggerPlugin, routes, cors(), openapi(), rateLimit()])
 	.onRequest(({ request, path }) => {
 		Sentry.startSpan(
 			{

@@ -1,5 +1,3 @@
-import type { IFormatItem } from "./types";
-
 export const PARSER_ERRORS = {
 	unexpectedFormat: "Unexpected token format:",
 	combinedSlash:

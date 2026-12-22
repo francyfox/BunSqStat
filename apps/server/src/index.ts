@@ -3,6 +3,7 @@ import os from "node:os";
 import process from "node:process";
 import { config } from "@/config";
 import { redisClient, redisSubscriber } from "@/libs/redis";
+import { LogFile } from "@/modules/log-file";
 import { LogManager } from "@/modules/log-manager";
 import { LogServer } from "@/modules/log-server";
 
@@ -21,13 +22,15 @@ async function startWorker() {
 	console.log(`Worker ${process.pid} started`);
 }
 
-function shutdownWorkers() {
+async function shutdownWorkers() {
 	isShuttingDown = true;
 	console.log("Primary is initiating graceful shutdown...");
+	// Let the in-flight batch finish and save its position before Redis closes
+	await LogFile.stop();
 	redisClient.close();
 	redisSubscriber.close();
 
-	// @ts-ignore
+	// @ts-expect-error
 	for (const worker of Object.values(cluster.workers)) {
 		worker?.kill("SIGTERM");
 	}
@@ -52,7 +55,8 @@ async function startPrimary() {
 	await redisSubscriber.connect();
 
 	await LogManager.readLogs();
-	await LogServer.start();
+	if (config.LOG_SOURCE === "file") await LogFile.start();
+	else await LogServer.start();
 
 	if (config.CLUSTER_MODE) createWorkers();
 
@@ -64,7 +68,7 @@ async function startPrimary() {
 		);
 
 		if (isShuttingDown) {
-			// @ts-ignore
+			// @ts-expect-error
 			if (Object.keys(cluster.workers).length === 0) {
 				console.log("All workers have exited. Master process shutting down.");
 				process.exit(0); // The final exit point for the cluster

@@ -1,4 +1,5 @@
 import { config } from "@/config";
+import { IngestStatsStore } from "@/libs/ingest-stats";
 import { logger } from "@/libs/logger";
 import { REDIS_WS_CHANNEL, redisClient } from "@/libs/redis";
 import { AccessLogService } from "@/modules/access-logs/service";
@@ -46,23 +47,39 @@ export const LogServer = {
 								if (!origin.listen) return;
 							}
 
-							await AccessLogService.readLogs(logEntries, prefix).finally(
-								() => {
-									redisClient.publish(
-										REDIS_WS_CHANNEL,
-										JSON.stringify({ changedLinesCount: logEntries.length }),
-									);
+							// One bad line must not drop the whole datagram
+							const { skipped, stored, lastTimestamp } =
+								await AccessLogService.readLogs(logEntries, prefix, {
+									skipInvalid: true,
+								});
 
-									logger.info(
-										{
-											operation: "process_data",
-											startTime,
-											count: logEntries.length,
-											url: `${listener.host}:${listener.port}`,
-										},
-										"store",
-									);
+							for (const { index, error } of skipped) {
+								logger.error(
+									{
+										operation: "parse_udp_line",
+										url: `${listener.host}:${listener.port}`,
+									},
+									`${error instanceof Error ? error.message : String(error)} | line: ${logEntries[index]?.slice(0, 300)}`,
+								);
+							}
+
+							await IngestStatsStore.record({
+								stored,
+								skipped: skipped.length,
+								lastLineAt: lastTimestamp,
+							});
+							redisClient.publish(
+								REDIS_WS_CHANNEL,
+								JSON.stringify({ changedLinesCount: stored }),
+							);
+							logger.info(
+								{
+									operation: "process_data",
+									startTime,
+									count: stored,
+									url: `${listener.host}:${listener.port}`,
 								},
+								"store",
 							);
 						},
 						error(_, error) {

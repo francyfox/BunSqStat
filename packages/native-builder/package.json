@@ -8,12 +8,12 @@
 		"preview": "./dist/bunsqstat"
 	},
 	"devDependencies": {
-		"@types/bun": "latest"
+		"@types/bun": "^1.5.0"
 	},
 	"peerDependencies": {
-		"typescript": "^5"
+		"typescript": "^5.9.3"
 	},
 	"dependencies": {
-		"elysia": "^1.4.11"
+		"elysia": "^2.0.0-rc.11"
 	}
 }

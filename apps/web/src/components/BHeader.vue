@@ -4,14 +4,14 @@ import { Icon } from "@vicons/utils";
 </script>
 
 <template>
-  <section class="py-3 pos-sticky sticky-top">
+  <header class="py-3 pos-sticky sticky-top">
     <div class="container mx-a">
       <div class="flex flex-wrap gap-2 items-center">
-        <h1 class="text-xl">BunSqStat |</h1>
+        <h1 class="text-xl">BunSqStat <span aria-hidden="true">|</span></h1>
         <div class="flex gap-2 items-center text-md">
           <span>{{ $t('madeWith') }}</span>
 
-          <Icon size="16">
+          <Icon size="16" aria-hidden="true">
             <Heart />
           </Icon>
 
@@ -19,7 +19,7 @@ import { Icon } from "@vicons/utils";
         </div>
       </div>
     </div>
-  </section>
+  </header>
 </template>
 
 <style scoped>

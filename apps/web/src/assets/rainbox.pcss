@@ -1,8 +1,9 @@
 .wrap-anim {
     position: absolute;
     width: 100vw;
-    height: 100vh;
+    height: 100dvh;
     overflow: hidden;
+    pointer-events: none;
 }
 .anim {
     width: 100vw;
@@ -12,9 +13,13 @@
     top: -100vh;
     left: -25vw;
     background: radial-gradient(circle at center, var(--c-bg-light) 10%, transparent 50%);
-    animation:  bgPosTranslate 15s linear infinite;
-    will-change: transform;
     z-index: -1;
+
+    /* Persistent decorative motion: static unless the user allows animation */
+    @media (prefers-reduced-motion: no-preference) {
+        animation: bgPosTranslate 15s linear infinite;
+        will-change: transform;
+    }
 }
 
 @keyframes bgPosTranslate {
