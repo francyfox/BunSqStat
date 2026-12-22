@@ -61,3 +61,43 @@ access_log udp://your_bunsqstat_ip:5140 squid
 
 If you're working with squid in one stack, you can set container name like `udp://bunsqstat_client:5140`. But if you're 
 working with many squid servers you can set macvlan (local ip). At the end chose your squid user. By default, its squid.
+
+## Log source: UDP or file
+
+BunSqStat can receive Squid's access log in two ways. Pick one with `LOG_SOURCE` (default `udp`). They do not run together.
+
+| | `udp` (default) | `file` |
+|---|---|---|
+| How | Squid sends every line over UDP | the backend follows the access log file |
+| Delay | real time | up to `LOG_POLL_MS` (500 ms) after Squid writes |
+| Backend is down | lines are lost | nothing is lost, they are read on the next start |
+| Fits | statistics | events you must not miss (security) |
+
+### File mode
+
+Make Squid write the log to a file instead of UDP (in `squid.conf`):
+
+```text
+# files must be readable by the backend user (the default umask 027 hides them)
+umask 022
+access_log stdio:/var/log/squid/access.log squid
+```
+
+The log folder must be writable by the user Squid runs as (`squid` in the Docker image, uid 3128). Then point the backend to the file:
+
+```bash
+LOG_SOURCE=file
+LOG_FILE=/app/logs/access.log
+```
+
+In Docker mount the same folder into both containers, for example `./logs:/var/log/squid` for Squid and `./logs:/app/logs:ro` for BunSqStat.
+
+How it behaves:
+
+- **First start** reads only what is written from now on. To load the file that already exists, set `LOG_FROM_START=true` once.
+- **Restart**: the position (file and offset) is stored in Redis, so everything written while the backend was down is read on the next start.
+- **Rotation** (`squid -k rotate`, `logfile_rotate`): the old file is read to the end, then the new one. A file truncated in place is read from the top.
+- **A line that can't be parsed** is skipped and written to the backend log together with its text. The other lines are still stored.
+- A line is never stored twice: re-reading it overwrites the same record.
+
+If you change the Squid config with a bind-mounted single file, restart the container: `squid -k reconfigure` does not see a file that was replaced.

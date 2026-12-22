@@ -29,7 +29,8 @@ title: 📈 Roadmap
 - [X] Log rotate support (logfile_rotate N)
 - - [X] {inode, offset}
 - [ ] PWA?
-- [ ] Anomaly detects?
+- [X] Anomaly detects
+- - [X] Traffic, errors and per-client spikes, thresholds in Settings
 - - [ ] Browser/Mobile alerts
 - - [ ] Proxy/VPN detect
 - - [ ] WHOIS
