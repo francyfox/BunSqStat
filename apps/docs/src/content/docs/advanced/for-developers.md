@@ -75,6 +75,16 @@ bun run dev --filter=server  # Backend only
 bun run dev --filter=web     # Frontend only
 ```
 
+### Tests
+
+```bash
+bun run test   # parser and server tests
+bun run lint   # biome check
+
+# parser speed (100k generated lines); --compare=<old parser.ts> checks identical output
+cd packages/parser && bun run benchmark
+```
+
 ### Production
 
 ```bash
